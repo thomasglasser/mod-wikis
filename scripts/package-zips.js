@@ -80,7 +80,7 @@ async function buildZip(destFile, sections) {
 
 async function main() {
 	// 1. mineraculous.zip
-	await buildZip(path.join(STATIC_DIR, 'mineraculous.zip'), [
+	const mineraculousSections = [
 		{
 			srcDir: path.join(MINERACULOUS_ROOT, 'src/generated/resources/assets/mineraculous/lang'),
 			zipPrefix: 'lang',
@@ -93,7 +93,24 @@ async function main() {
 			srcDir: path.join(MINERACULOUS_ROOT, 'src/main/resources/assets/mineraculous/textures'),
 			zipPrefix: 'textures',
 		},
-	]);
+	];
+
+	// Include wiki entries emitted by built-in Miraculous packs (e.g. ladybug, cat, butterfly)
+	const packsDir = path.join(MINERACULOUS_ROOT, 'src/generated/resources/packs/mineraculous');
+	if (fs.existsSync(packsDir)) {
+		for (const entry of fs.readdirSync(packsDir, { withFileTypes: true })) {
+			if (!entry.isDirectory()) continue;
+			const packWikiDir = path.join(packsDir, entry.name, 'data/mineraculous/modonomicon/books/wiki');
+			if (fs.existsSync(packWikiDir)) {
+				mineraculousSections.push({
+					srcDir: packWikiDir,
+					zipPrefix: 'modonomicon/books/wiki',
+				});
+			}
+		}
+	}
+
+	await buildZip(path.join(STATIC_DIR, 'mineraculous.zip'), mineraculousSections);
 
 	// 2. mineraculouskamikotizations.zip
 	let expModonomicon = path.join(EXPANSION_ROOT, 'src/generated/resources/data/mineraculous/modonomicon/books/wiki');
